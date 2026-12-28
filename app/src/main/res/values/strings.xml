@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">表情联想</string>
+    <string name="a11y_desc">读取你正在输入框里打的字，在本机匹配表情库，并在屏幕上弹出推荐。所有处理都在手机本地完成，不联网、不上传，也不读取密码框。</string>
+</resources>

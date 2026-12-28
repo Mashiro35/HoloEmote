@@ -1,0 +1,219 @@
+package com.yume.emotehint
+
+import kotlin.math.abs
+
+/** 一个表情。file 是数据包里的相对路径，比如 img/12.png */
+data class Emote(
+    val id: Int,
+    val name: String,
+    val folder: String,
+    val tags: List<String>,
+    val file: String,
+)
+
+/**
+ * 第一层联想：不用 AI 模型，纯查表。
+ *  - 关键词完全命中（越长、越靠近句尾，分越高）
+ *  - 同义词扩展（同义词.txt 里同一行的词互相联想）
+ *  - 拼音同音（打错同音字也能命中，比如 苦 -> 哭）
+ *  - 英文单词，以及拼错一个字母的容错
+ *  - 提到角色名时，优先推荐该角色的表情
+ * 这个类不依赖 Android，可以单独测试。
+ */
+class MatchEngine(
+    val emotes: List<Emote>,
+    pinyinLines: Sequence<String>,
+    synonymLines: Sequence<String>,
+    aliasLines: Sequence<String>,
+) {
+    private val py = HashMap<Char, String>(60000)
+    private val index = HashMap<String, MutableList<Int>>()
+    private val pyIndex = HashMap<String, MutableList<Int>>()
+    private val syn = HashMap<String, List<String>>()
+    private val alias = HashMap<String, String>()
+    private val byFolder = HashMap<String, MutableList<Int>>()
+    private val englishTerms = ArrayList<String>()
+    private val englishWord = Regex("[a-z]{2,}")
+
+    init {
+        for (line in pinyinLines) {
+            if (line.length >= 3 && line[1] == '\t') py[line[0]] = line.substring(2).trim()
+        }
+        for (line in synonymLines) {
+            if (line.startsWith("#")) continue
+            val words = line.trim().split(Regex("\\s+")).map { it.lowercase() }.filter { it.isNotEmpty() }
+            if (words.size < 2) continue
+            for (w in words) syn[w] = ((syn[w] ?: emptyList()) + words).distinct()
+        }
+        for (line in aliasLines) {
+            val parts = line.split('\t')
+            if (parts.size < 2) continue
+            for (a in parts[1].split(' ')) if (a.isNotBlank()) alias[a.lowercase()] = parts[0]
+        }
+        emotes.forEachIndexed { i, e ->
+            byFolder.getOrPut(e.folder) { mutableListOf() }.add(i)
+            val terms = HashSet<String>()
+            e.tags.forEach { terms.add(it.lowercase()) }
+            terms.add(e.name.lowercase())
+            for (t in terms) {
+                index.getOrPut(t) { mutableListOf() }.add(i)
+                pinyinOf(t)?.let { p -> pyIndex.getOrPut(p) { mutableListOf() }.add(i) }
+            }
+        }
+        index.keys.filterTo(englishTerms) { k -> k.length >= 4 && k.all { it in 'a'..'z' } }
+    }
+
+    private fun isCjk(c: Char) = c.code in 0x3400..0x9FFF
+
+    /** 全是汉字的词转成 "ku si le" 这样的拼音；含其他字符就返回 null */
+    fun pinyinOf(s: String): String? {
+        if (s.isEmpty() || !s.all { isCjk(it) }) return null
+        val sb = StringBuilder()
+        for (c in s) {
+            val p = py[c] ?: return null
+            if (sb.isNotEmpty()) sb.append(' ')
+            sb.append(p)
+        }
+        return sb.toString()
+    }
+
+    private val byName = HashMap<String, Int>()
+
+    init {
+        emotes.forEachIndexed { i, e -> byName[e.name.lowercase()] = i }
+    }
+
+    fun findByName(name: String): Emote? = byName[name.lowercase()]?.let { emotes[it] }
+
+    fun emotesOfFolder(folder: String): List<Emote> = byFolder[folder]?.map { emotes[it] } ?: emptyList()
+
+    /** 所有角色文件夹，表情多的在前 */
+    fun folders(): List<String> = byFolder.entries.sortedByDescending { it.value.size }.map { it.key }
+
+    /**
+     * 打分。返回 表情下标 -> 分数。
+     * charBoost：提到角色名时给该角色加的分（上下文里用小一点）
+     */
+    fun scoreMap(text: String, charBoost: Float = 2f): HashMap<Int, Float> {
+        val q = text.takeLast(24).lowercase()
+        val score = HashMap<Int, Float>()
+        if (q.isBlank()) return score
+        fun hit(list: List<Int>?, w: Float) {
+            list?.forEach { score[it] = (score[it] ?: 0f) + w }
+        }
+        val charHits = LinkedHashSet<String>()
+        val n = q.length
+
+        // 中文：枚举输入里所有 1~6 个字的片段
+        for (i in 0 until n) {
+            if (!isCjk(q[i])) continue
+            var j = i
+            while (j < n && j - i < 6 && isCjk(q[j])) {
+                j++
+                val sub = q.substring(i, j)
+                val len = sub.length
+                val recent = if (j >= n - 4) 1.3f else 1f   // 刚打的字更重要
+                val synGroup = syn[sub]
+                // 单个字容易误伤（我、长、干……），除非它是情绪词（哭、笑、困……）
+                val exactW = if (len == 1 && synGroup == null) 1.2f else 2f + len
+                hit(index[sub], exactW * recent)
+                synGroup?.forEach { s -> if (s != sub) hit(index[s], (1.2f + 0.5f * len) * recent) }
+                alias[sub]?.let { charHits.add(it) }
+                val pyW = if (len == 1) 0.3f else 0.5f + 0.5f * len
+                pinyinOf(sub)?.let { p -> hit(pyIndex[p], pyW * recent) }
+            }
+        }
+
+        // 英文单词
+        for (m in englishWord.findAll(q)) {
+            val w = m.value
+            val recent = if (m.range.last >= n - 3) 1.3f else 1f
+            hit(index[w], 3f * recent)
+            syn[w]?.forEach { s -> if (s != w) hit(index[s], 1.5f * recent) }
+            alias[w]?.let { charHits.add(it) }
+            if (w.length >= 4) {
+                for (t in englishTerms) {
+                    if (t != w && abs(t.length - w.length) <= 1 && editDistanceAtMost1(t, w)) {
+                        hit(index[t], 1f * recent)
+                    }
+                }
+            }
+        }
+
+        // 提到了角色：该角色的表情都加分；同时命中其他词的再多加一些
+        for (f in charHits) {
+            val list = byFolder[f] ?: continue
+            for (i in list) score[i] = (score[i]?.let { it + charBoost * 1.25f } ?: 0f) + charBoost
+        }
+        return score
+    }
+
+    /** 从一句话里取出"有意义的词"（命中了关键词、同义词或角色名的），用来记住你的选择 */
+    fun keysOf(text: String): List<String> {
+        val q = text.takeLast(24).lowercase()
+        val keys = LinkedHashSet<String>()
+        val n = q.length
+        for (i in 0 until n) {
+            if (!isCjk(q[i])) continue
+            var j = i
+            while (j < n && j - i < 6 && isCjk(q[j])) {
+                j++
+                val sub = q.substring(i, j)
+                if (sub.length >= 2 && (index.containsKey(sub) || syn.containsKey(sub) || alias.containsKey(sub))) keys.add(sub)
+                if (sub.length == 1 && syn.containsKey(sub)) keys.add(sub)
+            }
+        }
+        for (m in englishWord.findAll(q)) if (m.value.length >= 3) keys.add(m.value)
+        return keys.toList()
+    }
+
+    /**
+     * 查询。
+     * usage(名字)：用过几次；personal(名字)：根据你以前的选择额外加的分；
+     * context：屏幕上对方最后一句话（分数打折）。
+     */
+    fun query(
+        text: String,
+        usage: (String) -> Int = { 0 },
+        limit: Int = 8,
+        personal: Map<String, Float> = emptyMap(),
+        context: String = "",
+    ): List<Emote> {
+        val score = scoreMap(text)
+        if (context.isNotBlank()) {
+            for ((i, v) in scoreMap(context, charBoost = 0.8f)) score[i] = (score[i] ?: 0f) + v * 0.35f
+        }
+        for ((name, v) in personal) {
+            val i = byName[name.lowercase()] ?: continue
+            score[i] = (score[i] ?: 0f) + v
+        }
+        if (score.isEmpty()) return emptyList()
+        return score.entries
+            .map { it.key to it.value + minOf(usage(emotes[it.key].name), 5) * 0.3f }
+            .sortedByDescending { it.second }
+            .take(limit)
+            .map { emotes[it.first] }
+    }
+}
+
+/** 两个字符串是否最多差一个字母（增、删、改） */
+fun editDistanceAtMost1(a: String, b: String): Boolean {
+    if (a == b) return true
+    val la = a.length
+    val lb = b.length
+    if (abs(la - lb) > 1) return false
+    var i = 0
+    var j = 0
+    var edits = 0
+    while (i < la && j < lb) {
+        if (a[i] == b[j]) { i++; j++; continue }
+        edits++
+        if (edits > 1) return false
+        when {
+            la > lb -> i++
+            la < lb -> j++
+            else -> { i++; j++ }
+        }
+    }
+    return edits + (la - i) + (lb - j) <= 1
+}

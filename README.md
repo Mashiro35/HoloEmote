@@ -1,0 +1,123 @@
+# 表情联想 EmoteHint
+
+在任意 App 里打字时，自动从**你自己的表情库**里联想出合适的表情包。
+
+> 打「我破防了」→ 弹出哭、呜呜、泪目的表情；打「伊那哭了」→ 优先推荐这个角色哭的表情；打错同音字、拼错英文也能找到。
+
+本项目**不包含、也不提供任何表情素材**。表情库需要你自己准备。
+
+## 写在前面
+
+我非常喜欢 HLGG 上海量的 memes，也喜欢大家一起发 memes 的氛围。但平时在其他地方想用这些表情实在很困难，不管是找图还是联想，都有不少阻碍，于是就想自己造一个工具来用用。
+
+不过本人对代码和开发一窍不通，只会 vibe coding，整个开发过程都是我"许愿"、Claude Opus 5.5 动手完成的。我觉得现在的样子还很粗糙，也比较乱，但我水平有限，只能先做到这里了。
+
+另外，因为我是中文母语者，所以目前 App 界面和说明文档都只有中文版（README 末尾有一段简短的英文介绍）。如果有人愿意帮忙翻译成其他语言，非常欢迎！
+
+希望 GitHub 上能有感兴趣的朋友，给些建议，或者一起把它改进得更好。欢迎提 Issue 和 Pull Request！
+
+—— mashiro
+
+---
+
+## 功能
+
+- **打字实时联想**：在微信、QQ、Discord、B站等任意 App 的输入框打字，停顿一下就弹出推荐栏
+- **中文优化**：关键词、同义词、网络用语、拼音同音（「苦死了」也能想到「哭」）、英文拼写容错
+- **角色识别**：提到角色名时，优先推荐这个角色的表情
+- **越用越准**：记住你打了什么词之后选了哪张表情
+- **收藏 / 最近使用**：点开空输入框时显示
+- **「更多」面板**：按 全部 / 收藏 / 最近 / 角色 筛选，上下翻
+- **长按预览**：GIF 会动起来播放
+- **一键发送**：复制后粘贴，或直接分享给当前 App
+- **在手机上管理**：从任意 App「分享 → 添加到表情联想」收集新图；改关键词、删除
+- **电脑端 AI 批量打标签（可选）**：用本地多模态模型（Ollama + Qwen3-VL）逐张看图生成中文描述，几千张一晚上跑完
+- **隐私**：所有匹配都在手机本地完成，不联网、不上传；不读取密码框
+
+## 隐私说明
+
+本 App 使用 Android **无障碍服务**读取当前输入框里的文字，用来匹配表情。
+
+- 文字只在手机本地用于匹配，**不会保存聊天内容，也不会发送到任何地方**（App 没有申请网络权限）
+- 密码框里的内容不会被读取
+- 「参考对方最后一句话」功能默认关闭；开启后会读取输入框上方的一段文字，同样只在本地使用
+- 学习记录（你打的关键词和选择的表情）只保存在本机，可以在设置里一键清除
+
+---
+
+## 安装
+
+1. 在 [Releases](../../releases) 下载最新的 `.apk` 并安装
+2. 打开 App，按页面上的步骤操作：
+   - **导入表情数据包**（制作方法见下文）
+   - **开启无障碍服务**：设置 → 无障碍 → 表情联想。如果提示「受限设置」无法开启：设置 → 应用 → 表情联想 → 右上角 ⋮ → 允许受限制的设置，再回去开启
+   - **防止被杀后台**（国产系统）：在「应用启动管理」里允许自启动、后台活动
+3. 在任意输入框打字试试
+
+## 制作表情数据包（电脑端，Windows）
+
+需要 [Python 3](https://www.python.org/downloads/)。
+
+1. 把你的表情图片（png / gif / jpg / webp / avif）放进一个文件夹，子文件夹随意
+2. 打开 `tools/config.py`，把 `EMOTE_DIR` 改成这个文件夹，`OUT_DIR` 改成数据包的输出位置
+3. 依次双击：
+   - `tools/1_看图生成描述.bat`（可选，需要先安装 [Ollama](https://ollama.com) 并 `ollama pull qwen3-vl:4b-instruct`）
+   - `tools/2_生成索引.bat`
+   - `tools/3_生成手机数据包.bat`
+4. 把生成的 `emote_pack.zip` 拷到手机，在 App 里导入
+
+也可以直接双击 `tools/一键生成并推送.bat`，会依次完成以上步骤，并用 adb 推送到手机。
+
+### 让联想更准
+
+- **文件名就是线索**：`inacry.png`、`kiaraspin.gif` 这类「角色名 + 动作」的英文文件名会被自动识别。角色表在 `build_emote_index.py` 开头的 `CHARACTERS`，自带的是 hololive 等 VTuber 的示例，换成你自己的
+- **自定义文件夹**：放在 `EMOTE_DIR\自定义\角色名\关键词1 关键词2.gif`，文件夹就是角色，文件名就是关键词
+- **动作词表**：`tools/动作词表.csv`，英文 → 中文，可以自己加
+- **同义词**：`tools/同义词.txt`，同一行的词互相联想
+- **手动修正**：`EMOTE_DIR\手动修正.csv`（首次运行自动生成模板）；手机上改过的关键词也可以导出成 `手动修正_手机.csv` 放回来
+
+## 从源码编译
+
+1. 用 [Android Studio](https://developer.android.com/studio) 打开本仓库根目录
+2. 首次同步如果提示 Gradle JVM 不兼容，选 **Use JVM 21**
+3. 手机开启 USB 调试，点运行 ▶
+
+发布签名版：**Build → Generate Signed App Bundle / APK → APK**。签名密钥（`.jks`）请妥善备份，**不要提交到仓库**。
+
+无第三方依赖，只使用 Android 系统 API。最低支持 Android 10。
+
+```
+app/src/main/java/.../
+├── MatchEngine.kt   联想引擎（关键词 / 同义词 / 拼音 / 拼写容错 / 角色）
+├── EmoteService.kt  无障碍服务 + 悬浮推荐栏
+├── Store.kt         设置、收藏、学习记录
+├── PackStore.kt     数据包导入与加载
+├── UserEmotes.kt    手机上自己添加的表情
+├── AddActivity.kt   分享添加
+├── EditActivity.kt  改关键词 / 删除
+├── Preview.kt       GIF 预览
+└── ...
+tools/               电脑端：看图打标签、生成索引、打包
+```
+
+---
+
+## 免责声明
+
+- 本项目只是一个工具，**不包含、不提供、不分发任何表情图片**
+- 用户自行导入的图片，其版权归原作者所有；请只在个人范围内使用，遵守相关作者和版权方的规定
+- 角色名称等仅作为示例数据，相关权利归各自的权利人所有
+
+## 许可证
+
+[GPL-3.0](LICENSE)。你可以自由使用、修改和分发；分发修改后的版本时，也必须以 GPL-3.0 开源。
+
+---
+
+## English
+
+**EmoteHint** suggests stickers/emotes from **your own library** as you type in any Android app.
+Chinese-optimized matching (keywords, synonyms, pinyin homophones, typo tolerance), per-character boosting, learns from your picks, favorites/recents, GIF preview, and an optional PC pipeline that auto-tags thousands of images with a local vision model (Ollama + Qwen3-VL).
+Everything runs on-device; no network permission. No emote assets are included. Licensed under GPL-3.0.
+
+Note: the app UI and docs are currently Chinese-only, since the author is a native Chinese speaker. Translations are very welcome — feel free to open an Issue or a Pull Request.

@@ -1,0 +1,25 @@
+# Android / Gradle
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+
+# 签名密钥和安装包：千万不要提交
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.aab
+
+# Python
+__pycache__/
+
+# 个人数据：表情图片、数据包、个人图标（只放在自己电脑上）
+*.zip
+tools/中文释义.csv
+tools/手动修正*.csv
+personal/
