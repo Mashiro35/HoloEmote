@@ -353,6 +353,10 @@ def main():
             if fix_tags:
                 tags = fix_tags.split()
 
+        # 原名里的英文动作词也存一份（inacry -> cry），英文打字也能直接命中
+        en = re.sub(r"[\d_]+$", "", rest.strip())
+        if folder != UNSORTED and re.fullmatch(r"[a-z]{3,16}", en or "") and en not in tags:
+            tags.append(en)
         for w in ([] if stem.lower() in phone_fixed else vision.get(stem.lower(), [])):  # 看图得到的关键词，接在后面（手机上改过的就以手机为准）
             if w not in tags:
                 tags.append(w)

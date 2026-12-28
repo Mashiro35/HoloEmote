@@ -33,7 +33,7 @@ class MatchEngine(
     private val alias = HashMap<String, String>()
     private val byFolder = HashMap<String, MutableList<Int>>()
     private val englishTerms = ArrayList<String>()
-    private val englishWord = Regex("[a-z]{2,}")
+    private val englishWord = Regex("[a-z0-9]+")   // 英文、数字、拼音缩写（u1s1、666、233）
 
     init {
         for (line in pinyinLines) {
@@ -78,6 +78,11 @@ class MatchEngine(
     }
 
     private val byName = HashMap<String, Int>()
+
+    /** 中英混写的梗，比如 栓q、芭比q、v我50，单独按整串匹配 */
+    private val mixedKeys: List<String> by lazy {
+        syn.keys.filter { k -> k.any { isCjk(it) } && k.any { it in 'a'..'z' || it.isDigit() } }
+    }
 
     init {
         emotes.forEachIndexed { i, e -> byName[e.name.lowercase()] = i }
@@ -124,14 +129,31 @@ class MatchEngine(
             }
         }
 
-        // 英文单词
+        // 中英混写的梗
+        for (k in mixedKeys) {
+            val at = q.lastIndexOf(k)
+            if (at >= 0) {
+                val recent = if (at + k.length >= n - 4) 1.3f else 1f
+                syn[k]?.forEach { s -> hit(index[s], (s == k).let { if (it) 3f else 2f } * recent) }
+            }
+        }
+
+        // 手机 emoji（😂😭👍……）：按同义词表联想
+        for ((pos, e) in emojisOf(q)) {
+            val recent = if (pos >= n - 4) 1.3f else 1f
+            hit(index[e], 3f * recent)
+            syn[e]?.forEach { s -> if (s != e) hit(index[s], 2f * recent) }
+        }
+
+        // 英文单词、拼音缩写、数字梗
         for (m in englishWord.findAll(q)) {
             val w = m.value
+            if (!useful(w)) continue
             val recent = if (m.range.last >= n - 3) 1.3f else 1f
             hit(index[w], 3f * recent)
             syn[w]?.forEach { s -> if (s != w) hit(index[s], 1.5f * recent) }
             alias[w]?.let { charHits.add(it) }
-            if (w.length >= 4) {
+            if (w.length >= 4 && w.all { it in 'a'..'z' }) {
                 for (t in englishTerms) {
                     if (t != w && abs(t.length - w.length) <= 1 && editDistanceAtMost1(t, w)) {
                         hit(index[t], 1f * recent)
@@ -163,8 +185,28 @@ class MatchEngine(
                 if (sub.length == 1 && syn.containsKey(sub)) keys.add(sub)
             }
         }
-        for (m in englishWord.findAll(q)) if (m.value.length >= 3) keys.add(m.value)
+        for (m in englishWord.findAll(q)) if (m.value.length >= 3 && useful(m.value)) keys.add(m.value)
+        for ((_, e) in emojisOf(q)) if (syn.containsKey(e) || index.containsKey(e)) keys.add(e)
+        for (k in mixedKeys) if (q.contains(k)) keys.add(k)
         return keys.toList()
+    }
+
+    /** 纯数字只有在同义词表里时才算（666、233），其他至少两个字符 */
+    private fun useful(w: String): Boolean =
+        if (w.all { it.isDigit() }) syn.containsKey(w) || index.containsKey(w) else w.length >= 2
+
+    /** 找出文字里的 emoji（去掉变体选择符 FE0F），返回 (位置, emoji) */
+    private fun emojisOf(q: String): List<Pair<Int, String>> {
+        val out = ArrayList<Pair<Int, String>>()
+        var i = 0
+        while (i < q.length) {
+            val cp = q.codePointAt(i)
+            val len = Character.charCount(cp)
+            val isEmoji = cp >= 0x1F000 || cp in 0x2600..0x27BF || cp in 0x2B00..0x2BFF || cp == 0x2753 || cp == 0x2764
+            if (isEmoji && cp != 0xFE0F) out.add(i to String(Character.toChars(cp)))
+            i += len
+        }
+        return out
     }
 
     /**

@@ -1,42 +1,49 @@
-# 每行一组意思相近的词，打出其中任何一个，都会联想到同一行的其他词。可以自己加。
-哭 哭哭 大哭 流泪 泪目 呜呜 呜呜呜 难过 伤心 破防 绷不住 心碎 委屈 sad cry crying sob
-笑 哈哈 哈哈哈 笑死 草 草草 好笑 笑到 乐 绷不住了 lol lmao kek 233 xswl
-开心 高兴 快乐 耶 好耶 嗨 太好了 爽 happy yay joy
-生气 气死 愤怒 恼火 暴怒 火大 angry mad rage 怒
-震惊 惊呆 惊讶 卧槽 我靠 啊这 什么 不会吧 shock wow omg 天哪
-疑惑 问号 啥 什么意思 黑人问号 不懂 huh what 困惑 ？
-无语 无言 服了 我真服了 绝了 6 栓q 尬 尴尬 cringe
-害怕 怕 吓人 恐怖 好怕 救命 scared fear 发抖
-累 好累 困 想睡 睡觉 晚安 熬夜 tired sleepy sleep zzz eepy 摆烂
-饿 好饿 吃 干饭 好吃 美味 吃饭 yum eat nom 吃撑
-喝 喝水 喝茶 喝酒 干杯 cheers sip drink
-爱心 爱你 喜欢 心动 贴贴 亲亲 么么哒 love heart kiss
-可爱 萌 卡哇伊 kawaii cute 好可爱
-得意 嘚瑟 骄傲 自信 smug 哼
-摸摸 摸头 rua 安慰 pat pet 抱抱 hug
-再见 拜拜 溜了 下线 走了 bye 告辞
-你好 早上好 早安 嗨 hello hi 打招呼 挥手 wave
-谢谢 感谢 谢了 多谢 thx thanks ty 3q
-对不起 抱歉 sorry 跪 土下座 dogeza 求饶 认错
-点赞 好的 收到 ok 赞 nice good 不错 可以 牛
-不要 不行 拒绝 no 才不 不可以 达咩
-加油 冲 冲冲冲 干就完了 fighting letsgo 战斗
-思考 想想 嗯 让我想想 think hmm 沉思
-偷看 观察 盯 盯着 盯盯 stare peek 看
-跳舞 舞 蹦迪 摇摆 嗨起来 dance vibe groove
-唱歌 唱 歌回 sing 卡拉ok
+# 每行一组意思相近的词：打出其中任何一个，都会联想到同一行的其他词（以及标了这些词的表情）。
+# 中文网络梗、抽象话、拼音缩写、英文口语、QQ/微信自带的小黄脸表情名、手机 emoji 都放在一起。可以自己加，一行一组，用空格分隔。
+哭 哭哭 大哭 哭死 我哭死 流泪 泪目 泪崩 呜呜 呜呜呜 难过 伤心 心碎 破防 破大防 绷不住 emo sad cry crying sob tears 快哭了 委屈 可怜 裂开 苦涩 😭 😢 🥲 💔
+笑 哈哈 哈哈哈 哈哈哈哈 笑死 笑死我了 笑不活了 草 草草 好笑 乐 乐子 xswl 蚌埠住了 绷不住了 笑出声 233 2333 lol lmao kek rofl 呲牙 偷笑 憨笑 笑哭 狂笑 无眼笑 😂 🤣 😆 😄 😁 难绷 绷 蚌 🌿
+开心 高兴 快乐 耶 好耶 嗨 太好了 爽 狂喜 开香槟 舒服了 happy yay joy 愉快 庆祝 🎉 😊 ☺
+得意 嘚瑟 骄傲 自信 赢 赢了 赢麻了 拿捏 拿捏了 稳了 就这 小菜一碟 基操 哼 smug ez 傲慢 斜眼笑 机智 😏 😎
+嘲讽 嘲笑 坏笑 就这 菜 杂鱼 你急了 典 典中典 孝 乐 smug cope seethe 阴险 奸笑 鄙视 滑稽 狗头 doge 旺柴 斜眼笑 🐶
+生气 气死 气死了 愤怒 恼火 暴怒 火大 怒 急了 急急急 红温 我真的会谢 栓q angry mad rage seethe furious 发怒 咒骂 抓狂 皱眉 左哼哼 右哼哼 😡 😠 🤬 💢 急 牛魔
+无语 无言 服了 我真服了 绝了 6 啊对对对 对对对 你说得对 无语子 尬 尴尬 抽象 典 cringe bruh 微笑 呵呵 撇嘴 白眼 翻白眼 汗 冷汗 流汗 擦汗 无奈 叹气 面无表情 emm 🙄 😑 😐 😅 🙂 nsdd 很难评 夺笋 夺笋啊 🈚
+震惊 惊呆 惊讶 卧槽 我靠 woc 啊这 不会吧 好家伙 我嘞个豆 我滴妈 天哪 什么 shock wow omg 惊恐 吓 天啊 哇 喷血 😱 😮 😲 🤯 我超 我超了
+疑惑 问号 啥 什么意思 黑人问号 不懂 懵 一脸懵 迷惑 迷惑行为 huh what confused 疑问 问号脸 晕 托腮 🤔 ❓ 😕 尊嘟假嘟 bdjw 不懂就问
+害怕 怕 好怕 吓人 吓死 恐怖 救命 救救 瑟瑟发抖 发抖 scared fear 惊恐 吓 😨 😰 哈人 汗流浃背 汗流浃背了 慌 慌了 紧张
+累 好累 累死 累死了 困 想睡 睡觉 晚安 熬夜 打工人 社畜 牛马 上班 加班 tired sleepy sleep zzz eepy exhausted 睡 哈欠 😴 🥱 💤
+摆烂 躺平 放弃 算了 随便 开摆 爱咋咋地 摆了 润 润了 跑路 whatever giveup 悠闲 摸鱼 🫠
+死了 寄 寄了 似了 完了 没了 凉了 无了 g了 我死了 去世了 dead ded rip 骷髅 衰 💀 ☠ 芭比q 芭比q了
+饿 好饿 吃 干饭 干饭人 恰饭 炫饭 好吃 美味 吃饭 吃撑 yum eat nom hungry 饥饿 😋 🍚 🍜
+喝 喝水 喝茶 喝酒 奶茶 干杯 cheers sip drink
+爱心 爱你 喜欢 好喜欢 我超爱 心动 贴贴 亲亲 么么哒 啾咪 老婆 love heart kiss 色 示爱 飞吻 比心 ❤ 😍 🥰 😘 💕 磕到了 好甜 kdl
+可爱 萌 卡哇伊 好可爱 可爱捏 可爱死了 哈基米 kawaii cute 卖萌 🥺 awsl 啊我死了
+摸摸 摸头 rua 安慰 抱抱 抱一个 贴贴 pat pet hug 拥抱 🤗
+再见 拜拜 溜了 下线 走了 撤了 告辞 润了 bye cya 👋
+你好 早上好 早安 嗨 哈喽 在吗 来了 打招呼 挥手 hello hi wave 👋
+谢谢 感谢 谢了 多谢 谢谢你 3q thx thanks ty 抱拳 拜谢 🙏
+对不起 抱歉 我错了 跪 跪了 滑跪 土下座 求饶 认错 sorry dogeza dbq
+点赞 好的 收到 赞 不错 可以 牛 牛逼 nb yyds 绝绝子 太强了 强 ok nice good based 牛啊 鼓掌 OK 👍 👌 💯 👏 tql nbcs 🐮 🐂 🉑 666 6666
+不要 不行 拒绝 才不 不可以 达咩 不要啊 no nope NO 🙅 ✋
+加油 冲 冲冲冲 冲鸭 干就完了 支棱起来 fighting letsgo 奋斗 💪 ✊ 打call 应援
+思考 想想 让我想想 嗯 沉思 有道理 think hmm 托腮 仔细分析 🤔 u1s1 yysy 有一说一
+偷看 观察 盯 盯着 盯盯 看戏 吃瓜 围观 stare peek popcorn 暗中观察 让我看看 👀 🍉
+跳舞 舞 蹦迪 摇摆 嗨起来 动次打次 dance vibe groove 💃 🕺
+唱歌 唱 歌回 卡拉ok sing
 打游戏 游戏 开黑 上分 game gaming
-加班 上班 打工 工作 社畜 work
-脸红 害羞 不好意思 shy blush
-色色 涩涩 色 好色 lewd horny 变态
-骂人 生气 去死 滚
-死了 寄 寄了 完了 没了 dead ded rip 似了
-摆烂 躺平 放弃 算了 随便 whatever
+脸红 害羞 不好意思 shy blush 😳
+色色 涩涩 色 好色 变态 xp lewd horny 老色痞 🤤
 吐槽 叭叭 话痨 碎碎念 yap
-发疯 疯了 精神状态 崩溃 schizo
-期待 好期待 等不及 hype pog 激动 兴奋
-可怜 委屈 泪眼 pien 求求了
-酷 帅 帅气 cool 墨镜
-钱 有钱 富婆 money 打钱
+发疯 疯了 癫 发癫 精神状态 发疯文学 崩溃 schizo unhinged 🤪
+期待 好期待 等不及 来了来了 激动 兴奋 hype pog poggers 星星眼 🤩 上头
+可怜 委屈 泪眼 求求了 卖惨 pien 🥺 鼠鼠 鼠鼠我啊 🐭
+酷 帅 帅气 泰裤辣 墨镜 cool 😎
+钱 有钱 富婆 打钱 v我50 money 元宝 红包 💰
+嘴硬 狡辩 不承认 cope copium
+大佬 膜拜 大神 orz respect 崇拜 🙇
+懂了 原来如此 学到了 我悟了 懂 isee
 圣诞 圣诞节 圣诞快乐 xmas christmas
-生日 生日快乐 bday 庆祝
+生日 生日快乐 庆祝 bday
+酸了 柠檬 柠檬精 恰柠檬 我酸了 羡慕 嫉妒 酸 🍋 envy jealous
+小丑 小丑竟是我自己 我是小丑 自嘲 🤡 clown
+嫌弃 恶心 下头 依托答辩 答辩 yue 呕 呕吐 💩 disgust gross
+尴尬 社死 脚趾抠地 尴尬癌 awkward
