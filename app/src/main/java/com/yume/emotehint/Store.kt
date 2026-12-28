@@ -39,6 +39,10 @@ class Store(ctx: Context) {
     var useContext: Boolean
         get() = prefs.getBoolean("useContext", false)
         set(v) = prefs.edit().putBoolean("useContext", v).apply()
+    /** 记录我发出去的话（整理常用语用，只存在本机） */
+    var logPhrases: Boolean
+        get() = prefs.getBoolean("logPhrases", false)
+        set(v) = prefs.edit().putBoolean("logPhrases", v).apply()
     var onlySelectedApps: Boolean
         get() = prefs.getBoolean("onlySelectedApps", false)
         set(v) = prefs.edit().putBoolean("onlySelectedApps", v).apply()

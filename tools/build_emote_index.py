@@ -268,6 +268,76 @@ def load_suffixes():
                     SUFFIX_ZH[row[0].strip().lower()] = row[1].split()
 
 
+# 补充的部分匹配词（2026-12 复查时加入）
+ACTIONS.update({
+    "dab": "嘚瑟", "death": "死了", "snapped": "消失", "suspicious": "可疑", "bocchi": "孤独",
+    "booty": "屁股", "ass": "屁股", "ogey": "好的", "rrat": "老鼠 造谣", "empty": "放空", "vibrate": "发抖",
+    "piano": "钢琴", "pretty": "漂亮", "nonono": "不要", "colonthree": "猫嘴", "creatura": "怪物",
+    "creature": "怪物", "cryptid": "怪物", "dino": "恐龙", "eats": "吃", "cook": "做饭", "shook": "震惊",
+    "sipped": "喝", "rap": "说唱", "snap": "响指 消失",
+})
+# 三个字母的词出现在结尾时，这些整词不算（carpet 不是 pet）
+FALSE_END = ("carpet", "trumpet", "puppet", "limpet", "grass", "glass", "class", "brass", "bass", "mass", "pass",
+             "trap", "wrap", "scrap", "strap", "nomad", "beat", "beats", "great", "treat", "trip", "strip",
+             "jesus", "corndog", "hotdog", "butterdog")
+# 某些词出现在这些更长的词里时不算（erratic 里的 rrat、heartbeats 里的 eats、death note、rape 里的 rap）
+NOT_INSIDE = {"rrat": ("errat", "narrat"), "eats": ("beats",), "death": ("deathnote",), "rap": ("rape",),
+              "eat": ("beat", "great"), "dog": ("corndog", "hotdog"), "nap": ("snap",), "pain": ("paint",),
+              "cry": ("cryle",)}
+
+
+# ---------------- 看图关键词清洗（读取 看图释义.csv 时自动做，重新看图也不会丢） ----------------
+VISION_META = set("""VTuber 表情包 聊天用 互动 动漫 网络梗 网络用语 粉丝互动 聊天表情 粉丝 小表情 少女 动图 hololive Hololive
+动漫角色 直播 VTuber表情包 聊天梗 动态 聊天 动态表情 角色 粉丝梗 动漫少女 角色扮演 卡通 VTuber粉丝 粉丝文化 动图表情 玩梗
+虚拟偶像 二次元 动漫风 表情 梗图 聊天用语 VTuber表情 网络表情包 动漫头像 动态图 VTuber日常 虚拟主播 聊天用图 动漫风格 网络表情
+动漫表情 互动表情 动画表情 VTuber梗 游戏梗 表情变化 动作表情 聊天表情包 角色头像 卡通角色 萌系角色 VTuber粉丝梗 动画角色
+搞笑表情包 粉丝社区 日常互动 可爱角色 粉丝图 网络梗图 表情管理 表情图 动作表情包 直播互动 角色动作 VTuber粉丝圈 虚拟角色 默认表情
+动态效果 粉丝创作 角色表情 动图帧 虚拟现实 搞笑动图 角色动图 动态姿势 网络热词 聊天用表情 动漫女孩 卡通形象 日常表情 中性表情
+VTuber文化 卡通人物 虚拟 动漫梗 网络延迟 动漫少年 卡通风格 自杀梗 日常 萌系 萌 AI 少女心 小动作 手势 动感 Q版 表情动作
+VTuber相关 頭像 头像 動漫 動畫 动画 可爱VTuber 萌系动作 萌系表情""".split())
+VISION_RENAME = {"粉丝应援": "应援", "死亡梗": "死了"}
+EMO_GROUPS = {
+    "pos": {"开心", "得意", "快乐", "欢乐", "兴奋", "大笑", "庆祝", "胜利", "欢呼", "好耶", "耶", "满足"},
+    "sad": {"哭", "难过", "委屈", "哭泣", "崩溃", "流泪", "伤心", "泪目", "痛苦", "大哭"},
+    "angry": {"生气", "不爽", "愤怒", "暴怒", "气死", "发火"},
+    "scared": {"害怕", "惊恐", "吓到", "发抖"},
+    "tired": {"困", "累", "睡觉", "困了", "疲惫"},
+}
+
+
+def _emo(word):
+    return {g for g, ws in EMO_GROUPS.items() if word in ws}
+
+
+def clean_vision(words, name_tags, stem):
+    """小模型的看图关键词：删掉「VTuber/表情包」这类没区分度的词，拆开「无语/困惑」，
+    「可爱」「开心」只在排得靠前时保留，和文件名情绪矛盾时以文件名为准。"""
+    toks = []
+    for t in words:
+        for p in t.split("/"):
+            p = VISION_RENAME.get(p.strip(), p.strip())
+            if not p or p in VISION_META:
+                continue
+            for pat in (r"(.{2,})(表情包|表情)", r"(.{2,})少女", r"(.{2,})梗"):
+                m = re.fullmatch(pat, p)
+                if m:
+                    p = "" if m.group(1) in VISION_META else m.group(1)
+                    break
+            if p and p not in VISION_META and p not in ("无", "面无") and p not in toks:
+                toks.append(p)
+    if "可爱" in toks and toks.index("可爱") >= 3:
+        toks.remove("可爱")
+    if "开心" in toks and toks.index("开心") >= 2:
+        toks.remove("开心")
+    name_emo = set().union(*[_emo(t) for t in name_tags]) if name_tags else set()
+    if name_emo and toks:
+        v = _emo(toks[0])
+        if v and name_emo.isdisjoint(v) and not ("pos" in v and stem.lower().endswith("smile")):
+            bad = set().union(*[EMO_GROUPS[g] for g in v])
+            toks = [t for t in toks if t not in bad]
+    return toks[:10]
+
+
 def find_actions(rest):
     found = []
     rest = rest.strip()
@@ -280,8 +350,13 @@ def find_actions(rest):
             hit = word in rest
         elif len(word) == 3:  # 三个字母的词容易误伤（strip 里有 rip），只在开头或结尾、且剩下部分很短时算
             hit = rest == word or (len(rest) <= 6 and (rest.startswith(word) or rest.endswith(word)))
+            # 结尾的三字母词：前面是不认识的名字也算（africatpet → pet），排除 carpet 这类整词
+            if not hit and len(rest) <= 16 and rest.endswith(word) and not rest.endswith(FALSE_END):
+                hit = True
         else:  # 两个字母的词必须整段相同
             hit = rest == word
+        if hit and any(x in rest for x in NOT_INSIDE.get(word, ())):
+            hit = False
         if hit and zh not in found:
             found.append(zh)
             rest = rest.replace(word, " ")
@@ -357,7 +432,8 @@ def main():
         en = re.sub(r"[\d_]+$", "", rest.strip())
         if folder != UNSORTED and re.fullmatch(r"[a-z]{3,16}", en or "") and en not in tags:
             tags.append(en)
-        for w in ([] if stem.lower() in phone_fixed else vision.get(stem.lower(), [])):  # 看图得到的关键词，接在后面（手机上改过的就以手机为准）
+        vis_words = [] if stem.lower() in phone_fixed else clean_vision(vision.get(stem.lower(), []), list(tags), stem)
+        for w in vis_words:  # 看图得到的关键词（已清洗），接在后面（手机上改过的就以手机为准）
             if w not in tags:
                 tags.append(w)
         zh_name = folder.split()[0] if folder != UNSORTED and not folder.startswith("待确认") else ""

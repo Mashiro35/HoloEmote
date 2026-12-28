@@ -1,7 +1,10 @@
 # 表情联想 EmoteHint
 
 在任意 App 里打字时，自动从**你自己的表情库**里联想出合适的表情包。
-初次用这种发布平台，版权什么的不太清楚，所以表情库就不放了，我自用的是从hlgg上保存的memes，如果后面有人点开这个（如果有的话），并且有好的表情库可以分享的话就非常感谢了，我也不知道有没有其他的人已经做出过更好的类似工具，有点不好搜罗，所以类似抛砖引玉，暂时发布了一坨shit上来，forgive me.
+
+> 打「我破防了」→ 弹出哭、呜呜、泪目的表情；打「伊那哭了」→ 优先推荐这个角色哭的表情；打错同音字、拼错英文也能找到。
+
+本项目**不包含、也不提供任何表情素材**。表情库需要你自己准备。
 
 ## 写在前面
 
@@ -64,6 +67,14 @@
 4. 把生成的 `emote_pack.zip` 拷到手机，在 App 里导入
 
 也可以直接双击 `tools/一键生成并推送.bat`，会依次完成以上步骤，并用 adb 推送到手机。
+
+### 梗词库（可选，推荐）
+
+`tools/build_meme_lexicon.py` 会把最新的中文网络梗、圈子黑话下载到你自己电脑上，用本地模型按《用法分类表》（`tools/用法分类表.md`）归类，并给出用法相同的英文梗，生成 `同义词_自动.txt`，打包时自动合并。双击 `tools/生成梗词库.bat` 即可，先试 `--test 30` 看效果。
+
+- 数据来源：[NooBlock/astrbot-rag-kb](https://github.com/NooBlock/astrbot-rag-kb)（Buzzword 流行语、V吧黑话）、[EzraX21/meme-archive](https://github.com/EzraX21/meme-archive)、[zhufuhai666-hub/cn-mcp](https://github.com/zhufuhai666-hub/cn-mcp)、[debugtheworldbot/lol-meme-wiki](https://github.com/debugtheworldbot/lol-meme-wiki)、[gaowanliang/NMSL](https://github.com/gaowanliang/NMSL)
+- 这些语料大多没有声明开放许可，**本仓库不包含也不分发它们**；脚本只把数据下载到你本地供个人使用，请遵守各上游仓库的说明
+- 自己圈子的黑话写在 `tools/自己的梗.csv`；模型归类不准的，在 `梗词库/人工检查.csv` 里改好另存为 `人工修正.csv`，再运行 `python build_meme_lexicon.py --no-llm`
 
 ### 让联想更准
 

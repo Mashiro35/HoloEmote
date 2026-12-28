@@ -102,6 +102,7 @@ class MainActivity : Activity() {
         switch("点一下就直接发到当前 App（关掉 = 点一下复制，再长按粘贴）", store.tapShares) { store.tapShares = it }
         switch("点开空输入框时，显示收藏和最近用过的", store.showOnFocus) { store.showOnFocus = it }
         switch("参考对方最后一句话（读取屏幕上输入框上方的文字，只在本机使用）", store.useContext) { store.useContext = it }
+        switch("记录我发出去的话，用来整理我的常用语（只存在本机，默认关闭）", store.logPhrases) { store.logPhrases = it }
         slider("一排显示几个", 3, 12, store.rowCount, " 个") { store.rowCount = it }
         slider("表情大小", 40, 96, store.thumbDp, " dp") { store.thumbDp = it }
         slider("打字停顿多久弹出", 100, 1000, store.delayMs, " 毫秒") { store.delayMs = it }
@@ -149,6 +150,19 @@ class MainActivity : Activity() {
             }
         }
         note("把导出的「手动修正_手机.csv」放到电脑上的表情文件夹里，重新生成索引和数据包，改动就会一直保留。")
+        button("导出我的常用语（发给电脑）") {
+            if (PhraseLog.count(this) == 0) {
+                Toast.makeText(this, "还没有记录。先在设置里打开「记录我发出去的话」，正常聊几天再来导出", Toast.LENGTH_LONG).show()
+            } else {
+                val f = PhraseLog.exportCsv(this)
+                Sender.shareFile(this, "export/" + f.name, "text/csv")
+            }
+        }
+        button("清除常用语记录") {
+            PhraseLog.clear(this)
+            Toast.makeText(this, "已清除", Toast.LENGTH_SHORT).show()
+        }
+        note("常用语只记录你在允许的 App 里发出去的话，不记录密码框、网址和长串数字，只保存在这台手机上。")
         button("恢复所有删除过的表情（数据包里的）") {
             val n = store.hidden().size
             store.restoreAllHidden()

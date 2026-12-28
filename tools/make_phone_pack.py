@@ -203,6 +203,9 @@ def main():
             py_lines.append(ch + "\t" + p)
 
     syn = open(SYN_FILE, encoding="utf-8").read() if os.path.exists(SYN_FILE) else ""
+    auto = os.path.join(HERE, "同义词_自动.txt")   # build_meme_lexicon.py 生成的梗词库同义词
+    if os.path.exists(auto):
+        syn += "\n" + open(auto, encoding="utf-8").read()
 
     tmp = OUT_ZIP + ".tmp"
     with zipfile.ZipFile(tmp, "w") as z:

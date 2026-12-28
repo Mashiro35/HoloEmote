@@ -99,6 +99,12 @@ class EmoteService : AccessibilityService() {
                 val text = if (src?.isShowingHintText == true) ""
                 else ev.text?.joinToString("")?.takeIf { it.isNotEmpty() } ?: src?.text?.toString() ?: ""
                 currentPkg = pkg
+                // 输入框从两个字以上一下子变空：多半是发出去了（一个字一个字删掉的不算）
+                val prev = lastText
+                if (store.logPhrases && text.isEmpty() && prev.length >= 2) {
+                    val app = applicationContext
+                    worker.execute { PhraseLog.record(app, prev) }
+                }
                 val context = if (store.useContext && src != null) readContext(src) else ""
                 schedule(text, context)
             }

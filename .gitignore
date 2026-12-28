@@ -23,3 +23,8 @@ __pycache__/
 tools/中文释义.csv
 tools/手动修正*.csv
 personal/
+
+# 梗词库：脚本从上游下载到本地生成，第三方语料不随仓库分发
+tools/梗词库/
+tools/同义词_自动.txt
+tools/我的常用语.csv

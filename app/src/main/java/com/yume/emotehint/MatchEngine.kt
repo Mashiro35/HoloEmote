@@ -41,7 +41,7 @@ class MatchEngine(
         }
         for (line in synonymLines) {
             if (line.startsWith("#")) continue
-            val words = line.trim().split(Regex("\\s+")).map { it.lowercase() }.filter { it.isNotEmpty() }
+            val words = line.trim().split(Regex("\\s+")).map { norm(it) }.filter { it.isNotEmpty() }
             if (words.size < 2) continue
             for (w in words) syn[w] = ((syn[w] ?: emptyList()) + words).distinct()
         }
@@ -63,7 +63,15 @@ class MatchEngine(
         index.keys.filterTo(englishTerms) { k -> k.length >= 4 && k.all { it in 'a'..'z' } }
     }
 
-    private fun isCjk(c: Char) = c.code in 0x3400..0x9FFF
+    /** 汉字和日文假名（平假名、片假名、长音符）都按「字」来匹配 */
+    private fun isCjk(c: Char) = c.code in 0x3040..0x30FF || c.code in 0x3400..0x9FFF
+
+    /** 全角英数（ｗｗｗ、ＯＫ）转半角，再转小写 */
+    private fun norm(text: String): String {
+        val sb = StringBuilder(text.length)
+        for (c in text) sb.append(if (c.code in 0xFF01..0xFF5E) (c.code - 0xFEE0).toChar() else c)
+        return sb.toString().lowercase()
+    }
 
     /** 全是汉字的词转成 "ku si le" 这样的拼音；含其他字符就返回 null */
     fun pinyinOf(s: String): String? {
@@ -79,9 +87,11 @@ class MatchEngine(
 
     private val byName = HashMap<String, Int>()
 
-    /** 中英混写的梗，比如 栓q、芭比q、v我50，单独按整串匹配 */
+    /** 中英混写的梗（栓q、芭比q、v我50）和超过 6 个字的长梗，单独按整串匹配 */
     private val mixedKeys: List<String> by lazy {
-        syn.keys.filter { k -> k.any { isCjk(it) } && k.any { it in 'a'..'z' || it.isDigit() } }
+        syn.keys.filter { k ->
+            (k.any { isCjk(it) } && k.any { it in 'a'..'z' || it.isDigit() }) || (k.length > 6 && k.all { isCjk(it) })
+        }
     }
 
     init {
@@ -100,7 +110,7 @@ class MatchEngine(
      * charBoost：提到角色名时给该角色加的分（上下文里用小一点）
      */
     fun scoreMap(text: String, charBoost: Float = 2f): HashMap<Int, Float> {
-        val q = text.takeLast(24).lowercase()
+        val q = norm(text.takeLast(24))
         val score = HashMap<Int, Float>()
         if (q.isBlank()) return score
         fun hit(list: List<Int>?, w: Float) {
@@ -109,27 +119,46 @@ class MatchEngine(
         val charHits = LinkedHashSet<String>()
         val n = q.length
 
+        // 先找出被「已知的多字词」盖住的位置：这些位置上的单字不再单独匹配
+        // （打「牛福」不该推荐一头牛，打「马桶」不该推荐马和桶）
+        val covered = BooleanArray(n)
+        for (i in 0 until n) {
+            if (!isCjk(q[i])) continue
+            var j = i + 1
+            while (j < n && j - i < 10 && isCjk(q[j])) {
+                j++
+                val sub = q.substring(i, j)
+                if (syn.containsKey(sub) || index.containsKey(sub)) for (k in i until j) covered[k] = true
+            }
+        }
+
         // 中文：枚举输入里所有 1~6 个字的片段
         for (i in 0 until n) {
             if (!isCjk(q[i])) continue
             var j = i
-            while (j < n && j - i < 6 && isCjk(q[j])) {
+            while (j < n && j - i < 10 && isCjk(q[j])) {
                 j++
                 val sub = q.substring(i, j)
                 val len = sub.length
+                if (len == 1 && covered[i]) continue
                 val recent = if (j >= n - 4) 1.3f else 1f   // 刚打的字更重要
                 val synGroup = syn[sub]
-                // 单个字容易误伤（我、长、干……），除非它是情绪词（哭、笑、困……）
-                val exactW = if (len == 1 && synGroup == null) 1.2f else 2f + len
-                hit(index[sub], exactW * recent)
-                synGroup?.forEach { s -> if (s != sub) hit(index[s], (1.2f + 0.5f * len) * recent) }
+                if (len <= 6 && !(synGroup == null && sub in STOP)) {
+                    // 单个字容易误伤（我、长、干……），除非它是情绪词（哭、笑、困……）
+                    val exactW = if (len == 1 && synGroup == null) 1.2f else 2f + len
+                    hit(index[sub], exactW * recent)
+                }
+                // 命中梗/同义词：越长越可信（"无所谓我会出手"这种整句梗分最高）
+                synGroup?.forEach { s -> if (s != sub) hit(index[s], (1.5f + 0.8f * minOf(len, 6)) * recent) }
                 alias[sub]?.let { charHits.add(it) }
-                val pyW = if (len == 1) 0.3f else 0.5f + 0.5f * len
-                pinyinOf(sub)?.let { p -> hit(pyIndex[p], pyW * recent) }
+                if (len <= 6) {
+                    val pyW = if (len == 1) 0.3f else 0.5f + 0.5f * len
+                    pinyinOf(sub)?.let { p -> hit(pyIndex[p], pyW * recent) }
+                }
             }
         }
 
-        // 中英混写的梗
+        // 中英混写的梗、长梗
         for (k in mixedKeys) {
             val at = q.lastIndexOf(k)
             if (at >= 0) {
@@ -172,16 +201,16 @@ class MatchEngine(
 
     /** 从一句话里取出"有意义的词"（命中了关键词、同义词或角色名的），用来记住你的选择 */
     fun keysOf(text: String): List<String> {
-        val q = text.takeLast(24).lowercase()
+        val q = norm(text.takeLast(24))
         val keys = LinkedHashSet<String>()
         val n = q.length
         for (i in 0 until n) {
             if (!isCjk(q[i])) continue
             var j = i
-            while (j < n && j - i < 6 && isCjk(q[j])) {
+            while (j < n && j - i < 10 && isCjk(q[j])) {
                 j++
                 val sub = q.substring(i, j)
-                if (sub.length >= 2 && (index.containsKey(sub) || syn.containsKey(sub) || alias.containsKey(sub))) keys.add(sub)
+                if (sub.length >= 2 && sub !in STOP && (index.containsKey(sub) || syn.containsKey(sub) || alias.containsKey(sub))) keys.add(sub)
                 if (sub.length == 1 && syn.containsKey(sub)) keys.add(sub)
             }
         }
@@ -237,6 +266,13 @@ class MatchEngine(
             .map { emotes[it.first] }
     }
 }
+
+/** 常见虚词：单独出现时不当作关键词（否则"这个""今天"会把同名表情顶上来） */
+private val STOP = setOf(
+    "我", "你", "他", "她", "它", "是", "的", "了", "在", "有", "也", "都", "就", "还", "很", "真",
+    "吗", "呢", "吧", "啊", "哦", "这", "那", "这个", "那个", "一个", "今天", "明天", "昨天", "现在",
+    "我们", "你们", "他们", "自己", "就是", "还是", "但是", "因为", "所以", "然后", "感觉", "觉得",
+)
 
 /** 两个字符串是否最多差一个字母（增、删、改） */
 fun editDistanceAtMost1(a: String, b: String): Boolean {
